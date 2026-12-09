@@ -119,7 +119,11 @@ export default async function SkillsPage() {
   const handbook = await getHandbook()
   const repoUrl = `https://github.com/${handbook.repo}`
   const { after, order } = placeGuides(handbook.guides ?? [])
-  const guidesAfter = (id: string) => (after.get(id) ?? []).map((guide) => <GuideSection key={guide.id} guide={guide} />)
+  const charts = { flows: handbook.flows, layout: handbook.flowLayout }
+  const guidesAfter = (id: string) => (after.get(id) ?? []).map((guide) => <GuideSection key={guide.id} guide={guide} charts={charts} />)
+  // A chart a guide draws is left out of the Flows section.
+  const drawnInGuides = new Set((handbook.guides ?? []).flatMap((g) => g.blocks.flatMap((b) => (b.type === "flows" ? b.ids : []))))
+  const mainFlows = handbook.flows.filter((f) => !drawnInGuides.has(f.id))
 
   return (
     <AudienceProvider selectors={handbook.selectors ?? []}>
@@ -214,10 +218,10 @@ export default async function SkillsPage() {
 
       <section id="flows" className="mx-auto flex w-full max-w-5xl scroll-mt-24 flex-col gap-8">
         <SectionHeading eyebrow="Who does what, in order" title="The flows">
-          One chart per way of working. The flow you selected opens first; the other tabs are the loop&apos;s other modes and the commands that
-          build a ticket or an epic in your own session.
+          The agent loop, one chart per mode. The flow you selected opens first. The commands that build a ticket or an epic in your own
+          session are drawn under Build it yourself.
         </SectionHeading>
-        <FlowTabs flows={handbook.flows} layout={handbook.flowLayout} initial={handbook.defaultFlow} />
+        <FlowTabs flows={mainFlows} layout={handbook.flowLayout} initial={handbook.defaultFlow} param="flowchart" />
         <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-2">
             <svg width="34" height="10" aria-hidden="true">
@@ -244,36 +248,43 @@ export default async function SkillsPage() {
 
       <section id="stages" className="mx-auto flex w-full max-w-5xl scroll-mt-24 flex-col gap-6">
         <SectionHeading eyebrow="Step by step" title="The stages">
-          What happens to an epic, in order, and who does it. Each card says the stage in two sentences; the points under it are the cases
-          worth knowing.
+          What happens to an epic, from top to bottom, and who does it. Each stage says what happens in two sentences; the points beside
+          it are the cases worth knowing.
         </SectionHeading>
-        <ol className="grid gap-4 [counter-reset:stage] md:grid-cols-2">
+        <ol className="flex flex-col [counter-reset:stage]">
           {handbook.stages.map((stage) => (
-            <Only as="li" only={stage.only} key={stage.title} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5 [counter-increment:stage]">
-              <div className="flex items-baseline gap-3">
-                <span aria-hidden="true" className="font-mono text-xs text-muted-foreground before:content-[counter(stage)]" />
-                <h3 className="font-display text-lg font-bold">{stage.title}</h3>
-                <span className="ml-auto rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">{stage.who}</span>
+            <Only as="li" only={stage.only} key={stage.title} className="group flex flex-col [counter-increment:stage]">
+              <div className="grid gap-x-10 gap-y-4 rounded-lg border border-border bg-card p-6 md:grid-cols-2">
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span aria-hidden="true" className="font-mono text-xs text-muted-foreground before:content-[counter(stage)]" />
+                    <h3 className="font-display text-xl font-bold">{stage.title}</h3>
+                    <span className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">{stage.who}</span>
+                  </div>
+                  <p className="text-sm leading-relaxed">{stage.body}</p>
+                  <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
+                    {stage.tags.map((tag, j) => (
+                      <Tag key={j} tag={tag} />
+                    ))}
+                  </div>
+                </div>
+                {stage.points?.length ? (
+                  <ul className="flex flex-col gap-1.5 md:border-l md:border-border md:pl-10">
+                    {stage.points.map((point) => {
+                      const { text, only } = typeof point === "string" ? { text: point, only: undefined } : point
+                      return (
+                        <Only as="li" only={only} key={text} className="grid grid-cols-[0.75rem_1fr] text-sm leading-relaxed text-muted-foreground">
+                          <span aria-hidden="true">·</span>
+                          <span>{text}</span>
+                        </Only>
+                      )
+                    })}
+                  </ul>
+                ) : null}
               </div>
-              <p className="text-sm leading-relaxed">{stage.body}</p>
-              {stage.points?.length ? (
-                <ul className="flex flex-col gap-1.5">
-                  {stage.points.map((point) => {
-                    const { text, only } = typeof point === "string" ? { text: point, only: undefined } : point
-                    return (
-                      <Only as="li" only={only} key={text} className="grid grid-cols-[0.75rem_1fr] text-sm leading-relaxed text-muted-foreground">
-                        <span aria-hidden="true">·</span>
-                        <span>{text}</span>
-                      </Only>
-                    )
-                  })}
-                </ul>
-              ) : null}
-              <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
-                {stage.tags.map((tag, j) => (
-                  <Tag key={j} tag={tag} />
-                ))}
-              </div>
+              <svg width="16" height="36" viewBox="0 0 16 36" aria-hidden="true" className="mx-auto my-1 group-last:hidden">
+                <path d="M8 0v30M2 24l6 7 6-7" className="fill-none stroke-muted-foreground" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </Only>
           ))}
         </ol>

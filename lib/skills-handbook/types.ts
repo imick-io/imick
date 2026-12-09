@@ -96,6 +96,8 @@ export type GuideBlock = { only?: Only } & (
   | { type: "note"; body: string }
   | { type: "steps"; title?: string; items: GuideStep[] }
   | { type: "columns"; title?: string; items: { title: string; sub?: string; steps: GuideStep[]; only?: Only }[] }
+  // Flowcharts drawn here, one tab each, and left out of the Flows section.
+  | { type: "flows"; title?: string; ids: string[] }
   | { type: "cards"; title?: string; items: { title: string; body: string }[] }
   // `mono` lists the columns set in the code face.
   | { type: "table"; title?: string; columns: string[]; rows: string[][]; mono?: number[] }

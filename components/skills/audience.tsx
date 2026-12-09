@@ -59,8 +59,6 @@ export function useAudience() {
         const params = new URLSearchParams(window.location.search)
         const next: Selection = { ...selectionFrom(window.location.search, selectors), [id]: value }
         for (const selector of selectors) params.set(selector.id, next[selector.id])
-        // A new flow opens its own chart.
-        if (id === "flow") params.delete("chart")
         write(params)
       },
     }

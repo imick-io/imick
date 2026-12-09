@@ -6,19 +6,21 @@ import { RichText } from "@/components/skills/primitives"
 import { FilterChipButton } from "@/components/ui/filter-chip"
 import type { Flow, FlowLayout } from "@/lib/skills-handbook/types"
 
-// One flowchart at a time, chosen by tab. The flow selector opens its own
-// chart; any other tab is kept in the address as ?chart=, so a link opens on it.
-export function FlowTabs({ flows, layout, initial }: { flows: Flow[]; layout: FlowLayout; initial?: string }) {
+// One flowchart at a time, chosen by tab. A tab that is one of the flow
+// selector's options sets the selector; any other is kept in the address under
+// `param` (?chart=run-epic), so a link opens on it.
+export function FlowTabs({ flows, layout, initial, param: name = "chart" }: { flows: Flow[]; layout: FlowLayout; initial?: string; param?: string }) {
   const { selectors, chosen, shows, param, choose, setParam } = useAudience()
   const modes = selectors.find((s) => s.id === "flow")?.options.filter((o) => o.flow) ?? []
-  const wanted = param("chart") ?? chosen("flow")?.flow ?? initial
-  const flow = flows.find((f) => f.id === wanted) ?? flows[0]
+  const asked = [chosen("flow")?.flow, param(name), initial]
+  const panel = `flow-panel-${name}`
+  const flow = asked.map((id) => flows.find((f) => f.id === id)).find(Boolean) ?? flows[0]
   if (!flow) return null
 
   const pick = (next: Flow) => {
     const mode = modes.find((o) => o.flow === next.id)
     if (mode) choose("flow", mode.id)
-    else setParam("chart", next.id)
+    else setParam(name, next.id)
   }
   const faded = Object.entries(flow.nodes)
     .filter(([, node]) => !shows(node.only))
@@ -33,7 +35,7 @@ export function FlowTabs({ flows, layout, initial }: { flows: Flow[]; layout: Fl
             id={`tab-flow-${f.id}`}
             role="tab"
             aria-selected={f.id === flow.id}
-            aria-controls="flow-panel"
+            aria-controls={panel}
             active={f.id === flow.id}
             onClick={() => pick(f)}
           >
@@ -41,7 +43,7 @@ export function FlowTabs({ flows, layout, initial }: { flows: Flow[]; layout: Fl
           </FilterChipButton>
         ))}
       </div>
-      <div id="flow-panel" role="tabpanel" aria-labelledby={`tab-flow-${flow.id}`} className="flex flex-col gap-5">
+      <div id={panel} role="tabpanel" aria-labelledby={`tab-flow-${flow.id}`} className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <h3 className="display-xs">{flow.title}</h3>
           <p className="max-w-3xl text-base leading-relaxed text-muted-foreground">

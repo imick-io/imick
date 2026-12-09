@@ -1,6 +1,7 @@
 import { Only } from "@/components/skills/audience"
+import { FlowTabs } from "@/components/skills/flow-tabs"
 import { RichText, SectionHeading } from "@/components/skills/primitives"
-import type { Guide, GuideBlock, GuideStep } from "@/lib/skills-handbook/types"
+import type { Flow, FlowLayout, Guide, GuideBlock, GuideStep } from "@/lib/skills-handbook/types"
 import { cn } from "@/lib/utils"
 
 function BlockTitle({ children }: { children?: string }) {
@@ -30,8 +31,20 @@ function StepList({ steps }: { steps: GuideStep[] }) {
   )
 }
 
-function Block({ block }: { block: GuideBlock }) {
+type Charts = { flows: Flow[]; layout: FlowLayout }
+
+function Block({ block, charts }: { block: GuideBlock; charts?: Charts }) {
   switch (block.type) {
+    case "flows": {
+      const flows = block.ids.flatMap((id) => charts?.flows.filter((f) => f.id === id) ?? [])
+      if (!flows.length || !charts) return null
+      return (
+        <div className="flex flex-col gap-4">
+          <BlockTitle>{block.title}</BlockTitle>
+          <FlowTabs flows={flows} layout={charts.layout} />
+        </div>
+      )
+    }
     case "text":
       return (
         <p className="max-w-3xl text-base leading-relaxed text-muted-foreground">
@@ -126,7 +139,7 @@ function Block({ block }: { block: GuideBlock }) {
   }
 }
 
-export function GuideSection({ guide }: { guide: Guide }) {
+export function GuideSection({ guide, charts }: { guide: Guide; charts?: Charts }) {
   return (
     <Only as="section" only={guide.only} id={guide.id} className="mx-auto flex w-full max-w-5xl scroll-mt-24 flex-col gap-8">
       <SectionHeading eyebrow={guide.eyebrow} title={guide.title}>
@@ -134,7 +147,7 @@ export function GuideSection({ guide }: { guide: Guide }) {
       </SectionHeading>
       {guide.blocks.map((block, i) => (
         <Only key={i} only={block.only} className="contents">
-          <Block block={block} />
+          <Block block={block} charts={charts} />
         </Only>
       ))}
     </Only>
