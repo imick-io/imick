@@ -78,7 +78,7 @@ export function FlowChart({ flow, layout }: { flow: Flow; layout: FlowLayout }) 
           const tx = node.x + 14
           return (
             <g key={node.id}>
-              <rect x={node.x} y={node.y} width={node.w} height={node.h} rx={10} className={cn("fill-card", NODE_STROKE[toneOf(node.lane)])} strokeWidth={1.2} />
+              <rect x={node.x} y={node.y} width={node.w} height={node.h} rx={10} className={cn("fill-card", NODE_STROKE[toneOf(node.lane)])} strokeWidth={1.2} strokeDasharray={node.optional ? "5 4" : undefined} />
               <text x={tx} y={node.y + 24} className={node.cmd ? "fill-foreground font-mono text-[12px] font-semibold" : "fill-foreground font-display text-[14px] font-bold"}>
                 {node.cmd ?? node.title}
               </text>

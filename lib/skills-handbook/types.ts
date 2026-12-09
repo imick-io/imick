@@ -22,6 +22,8 @@ export type FlowNode = {
   cmd?: string
   sub?: string
   pills?: { role: LabelRole; label: string }[]
+  // A step that can be skipped: drawn with a dashed border.
+  optional?: boolean
 }
 
 export type FlowEdge = {

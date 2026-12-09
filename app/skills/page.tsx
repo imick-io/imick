@@ -209,6 +209,12 @@ export default async function SkillsPage() {
             </svg>
             feedback, and questions to you
           </span>
+          <span className="inline-flex items-center gap-2">
+            <svg width="34" height="14" aria-hidden="true">
+              <rect x="1" y="1" width="32" height="12" rx="4" className="fill-none stroke-muted-foreground" strokeWidth={1.2} strokeDasharray="5 4" />
+            </svg>
+            a step you can skip
+          </span>
         </div>
       </section>
 
