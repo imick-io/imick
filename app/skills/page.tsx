@@ -2,14 +2,15 @@ import type { Metadata } from "next"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowUpRight01Icon, GithubIcon } from "@hugeicons/core-free-icons"
 
-import { FlowChart } from "@/components/skills/flow-chart"
+import { FlowTabs } from "@/components/skills/flow-tabs"
+import { GuideSection } from "@/components/skills/guide"
 import { LabelTable } from "@/components/skills/label-table"
 import { Command, LabelChip, RichText, SectionHeading } from "@/components/skills/primitives"
 import { SkillsBrowser } from "@/components/skills/skills-browser"
 import { CardFeature } from "@/components/ui/brand/card-feature"
 import { siteConfig } from "@/lib/config"
 import { getHandbook, HANDBOOK_SOURCE } from "@/lib/skills-handbook"
-import type { JourneyStep, StageTag } from "@/lib/skills-handbook/types"
+import type { Guide, JourneyStep, StageTag } from "@/lib/skills-handbook/types"
 import { cn } from "@/lib/utils"
 
 // The handbook data is fetched with a one-day revalidation; the page follows.
@@ -43,9 +44,33 @@ const SECTIONS = [
   { id: "labels", title: "Labels" },
   { id: "modes", title: "Modes" },
   { id: "skills", title: "Skills" },
-  { id: "dependencies", title: "Dependencies" },
   { id: "branches", title: "Branches" },
 ]
+
+// Guides slot in after the section, or the guide, each one names. One that
+// names nothing on the page goes last, so no guide is ever dropped.
+function placeGuides(guides: Guide[]) {
+  const after = new Map<string, Guide[]>()
+  const order: { id: string; title: string }[] = []
+  const placed = new Set<string>()
+  const follow = (id: string) => {
+    for (const guide of guides.filter((g) => g.after === id && !placed.has(g.id))) {
+      placed.add(guide.id)
+      order.push({ id: guide.id, title: guide.nav })
+      follow(guide.id)
+    }
+  }
+  for (const section of SECTIONS) {
+    order.push(section)
+    const start = order.length
+    follow(section.id)
+    after.set(section.id, order.slice(start).map((o) => guides.find((g) => g.id === o.id)!))
+  }
+  const rest = guides.filter((g) => !placed.has(g.id))
+  for (const guide of rest) order.push({ id: guide.id, title: guide.nav })
+  after.set("end", rest)
+  return { after, order }
+}
 
 const TONE_BORDER: Record<string, string> = {
   human: "border-primary",
@@ -91,6 +116,8 @@ function Steps({ steps }: { steps: JourneyStep[] }) {
 export default async function SkillsPage() {
   const handbook = await getHandbook()
   const repoUrl = `https://github.com/${handbook.repo}`
+  const { after, order } = placeGuides(handbook.guides ?? [])
+  const guidesAfter = (id: string) => (after.get(id) ?? []).map((guide) => <GuideSection key={guide.id} guide={guide} />)
 
   return (
     <div className="flex flex-col gap-20 px-6 py-16 md:gap-24 md:py-24">
@@ -131,7 +158,7 @@ export default async function SkillsPage() {
           ))}
         </div>
         <nav aria-label="On this page" className="flex flex-wrap gap-2 pt-2">
-          {SECTIONS.map((s) => (
+          {order.map((s) => (
             <a
               key={s.id}
               href={`#${s.id}`}
@@ -162,20 +189,13 @@ export default async function SkillsPage() {
         </CardFeature>
       </section>
 
-      <section id="flows" className="mx-auto flex w-full max-w-5xl scroll-mt-24 flex-col gap-16">
-        {handbook.flows.map((flow, i) => (
-          <div key={flow.id} id={`flow-${flow.id}`} className="flex scroll-mt-24 flex-col gap-6">
-            <SectionHeading eyebrow={i === 0 ? "Overview" : "Agent loop mode"} title={flow.title}>
-              <RichText text={flow.description} />
-            </SectionHeading>
-            <FlowChart flow={flow} layout={handbook.flowLayout} />
-            {flow.note ? (
-              <p className="max-w-3xl border-l-2 border-primary pl-4 text-sm text-muted-foreground">
-                <RichText text={flow.note} />
-              </p>
-            ) : null}
-          </div>
-        ))}
+      {guidesAfter("use")}
+
+      <section id="flows" className="mx-auto flex w-full max-w-5xl scroll-mt-24 flex-col gap-8">
+        <SectionHeading eyebrow="Who does what, in order" title="The flows">
+          One chart per way of working. Pick a tab: the standard flow, the two faster loop modes, and one ticket built by hand.
+        </SectionHeading>
+        <FlowTabs flows={handbook.flows} layout={handbook.flowLayout} />
         <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-2">
             <svg width="34" height="10" aria-hidden="true">
@@ -192,8 +212,13 @@ export default async function SkillsPage() {
         </div>
       </section>
 
+      {guidesAfter("flows")}
+
       <section id="stages" className="mx-auto flex w-full max-w-5xl scroll-mt-24 flex-col gap-6">
-        <SectionHeading eyebrow="Step by step" title="The stages" />
+        <SectionHeading eyebrow="Step by step" title="The stages">
+          What happens to an epic, in order, and who does it. Each card says the stage in two sentences; the points under it are the cases
+          worth knowing.
+        </SectionHeading>
         <ol className="grid gap-4 md:grid-cols-2">
           {handbook.stages.map((stage, i) => (
             <li key={stage.title} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
@@ -202,8 +227,18 @@ export default async function SkillsPage() {
                 <h3 className="font-display text-lg font-bold">{stage.title}</h3>
                 <span className="ml-auto rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">{stage.who}</span>
               </div>
-              <p className="text-sm leading-relaxed text-muted-foreground">{stage.body}</p>
-              <div className="flex flex-wrap gap-1.5">
+              <p className="text-sm leading-relaxed">{stage.body}</p>
+              {stage.points?.length ? (
+                <ul className="flex flex-col gap-1.5">
+                  {stage.points.map((point) => (
+                    <li key={point} className="grid grid-cols-[0.75rem_1fr] text-sm leading-relaxed text-muted-foreground">
+                      <span aria-hidden="true">·</span>
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
                 {stage.tags.map((tag, j) => (
                   <Tag key={j} tag={tag} />
                 ))}
@@ -212,6 +247,8 @@ export default async function SkillsPage() {
           ))}
         </ol>
       </section>
+
+      {guidesAfter("stages")}
 
       <section id="labels" className="mx-auto flex w-full max-w-5xl scroll-mt-24 flex-col gap-6">
         <SectionHeading eyebrow="Reference" title="Labels">
@@ -236,8 +273,10 @@ export default async function SkillsPage() {
         </div>
       </section>
 
+      {guidesAfter("labels")}
+
       <section id="modes" className="mx-auto flex w-full max-w-5xl scroll-mt-24 flex-col gap-6">
-        <SectionHeading eyebrow="How much waits on you" title="Manual, autopilot, fast, supersonic">
+        <SectionHeading eyebrow="Who decides" title={handbook.modes.title ?? handbook.modes.columns.join(", ")}>
           <RichText text={handbook.modes.settings} />
         </SectionHeading>
         <div className="overflow-x-auto rounded-lg border border-border bg-card">
@@ -284,6 +323,8 @@ export default async function SkillsPage() {
         </div>
       </section>
 
+      {guidesAfter("modes")}
+
       <section id="skills" className="mx-auto flex w-full max-w-5xl scroll-mt-24 flex-col gap-6">
         <SectionHeading eyebrow="Catalog" title="Skills">
           <b className="text-foreground">You type it</b> skills run only when you call them with <Command>/name</Command>.{" "}
@@ -293,8 +334,10 @@ export default async function SkillsPage() {
         <SkillsBrowser skills={handbook.skills} groups={handbook.groups} />
       </section>
 
+      {guidesAfter("skills")}
+
       <section id="branches" className="mx-auto flex w-full max-w-5xl scroll-mt-24 flex-col gap-6">
-        <SectionHeading eyebrow="Where things live" title="Branches and settings" />
+        <SectionHeading eyebrow="Where things live" title="Branches and files" />
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="overflow-x-auto rounded-lg border border-border bg-card">
             <table className="w-full text-left text-sm">
@@ -339,6 +382,9 @@ export default async function SkillsPage() {
           All of these are written by <Command>/setup-imick-skills</Command>, run once per project, and stay editable by hand.
         </p>
       </section>
+
+      {guidesAfter("branches")}
+      {guidesAfter("end")}
 
       <p className="mx-auto w-full max-w-5xl border-t border-border pt-6 text-xs text-muted-foreground">
         This page is drawn from{" "}

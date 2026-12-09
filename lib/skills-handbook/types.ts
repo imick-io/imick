@@ -42,6 +42,8 @@ export type FlowLane = {
 
 export type Flow = {
   id: string
+  // The short name on the flow's tab; the title when absent.
+  tab?: string
   title: string
   description: string
   note?: string
@@ -59,6 +61,32 @@ export type FlowLayout = {
   row: number
   nodeHeight: number
   nodeHeightWithPills: number
+}
+
+// A guide is a hand-written section the page draws from generic blocks, so a
+// new topic in the skills repo needs no change here. Text marks code with
+// backticks, as everywhere in the handbook.
+export type GuideStep = { title: string; body: string; cmd?: string }
+
+export type GuideBlock =
+  | { type: "text"; body: string }
+  | { type: "note"; body: string }
+  | { type: "steps"; title?: string; items: GuideStep[] }
+  | { type: "columns"; title?: string; items: { title: string; sub?: string; steps: GuideStep[] }[] }
+  | { type: "cards"; title?: string; items: { title: string; body: string }[] }
+  // `mono` lists the columns set in the code face.
+  | { type: "table"; title?: string; columns: string[]; rows: string[][]; mono?: number[] }
+
+export type Guide = {
+  id: string
+  nav: string
+  // The id of the section this guide follows: "use", "flows", "stages",
+  // "labels", "modes", "skills", "branches", or another guide's id.
+  after: string
+  eyebrow: string
+  title: string
+  lede?: string
+  blocks: GuideBlock[]
 }
 
 export type SkillRun = "you" | "auto" | "loop"
@@ -85,7 +113,7 @@ export type Handbook = {
   install: { steps: { title: string; command: string }[] }
   flows: Flow[]
   flowLayout: FlowLayout
-  stages: { title: string; who: string; body: string; tags: StageTag[] }[]
+  stages: { title: string; who: string; body: string; points?: string[]; tags: StageTag[] }[]
   labels: {
     name: string
     role: LabelRole
@@ -96,6 +124,7 @@ export type Handbook = {
   }[]
   journeys: { title: string; steps: JourneyStep[]; alt?: JourneyStep[]; note?: string }[]
   modes: {
+    title?: string
     columns: string[]
     rows: { moment: string; cells: [string, string][] }[]
     notes: { tone: string; title: string; body: string }[]
@@ -105,4 +134,5 @@ export type Handbook = {
   skills: Skill[]
   branches: { branch: string; holds: string; mergesInto: string }[]
   settings: { file: string; says: string }[]
+  guides?: Guide[]
 }

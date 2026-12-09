@@ -25,6 +25,15 @@ export function isUsableHandbook(data: unknown): data is Handbook {
 // Read from the public skills repo, refreshed daily. A failed fetch or a file
 // the page can't draw falls back to the copy bundled with the site.
 export async function getHandbook(): Promise<Handbook> {
+  // Local preview of an unmerged handbook: HANDBOOK_FILE=/path/to/docs/handbook.json pnpm dev.
+  // Read on every request, so a regenerated file shows on reload.
+  const local = process.env.HANDBOOK_FILE
+  if (local) {
+    const { readFile } = await import("node:fs/promises")
+    const data: unknown = JSON.parse(await readFile(local, "utf8"))
+    if (!isUsableHandbook(data)) throw new Error(`HANDBOOK_FILE=${local} can't be drawn: a list is missing, or a flowchart doesn't resolve`)
+    return data
+  }
   try {
     const res = await fetch(HANDBOOK_URL, { next: { revalidate: 86400 } })
     if (res.ok) {
