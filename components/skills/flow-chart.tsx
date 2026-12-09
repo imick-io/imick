@@ -27,7 +27,8 @@ const PILL: Record<LabelRole, { rect: string; text: string; dash?: boolean }> = 
 const pillWidth = (label: string) => label.length * 6.4 + 18
 const edgeLabelWidth = (label: string) => label.length * 6.3 + 12
 
-export function FlowChart({ flow, layout }: { flow: Flow; layout: FlowLayout }) {
+// `faded` names the nodes drawn pale: steps that are not for this reader.
+export function FlowChart({ flow, layout, faded = [] }: { flow: Flow; layout: FlowLayout; faded?: string[] }) {
   const nodes = placeNodes(flow, layout)
   const edges = drawEdges(flow, nodes, layout)
   const height = flowHeight(flow, layout)
@@ -77,7 +78,7 @@ export function FlowChart({ flow, layout }: { flow: Flow; layout: FlowLayout }) 
         {Object.values(nodes).map((node) => {
           const tx = node.x + 14
           return (
-            <g key={node.id}>
+            <g key={node.id} opacity={faded.includes(node.id) ? 0.3 : undefined}>
               <rect x={node.x} y={node.y} width={node.w} height={node.h} rx={10} className={cn("fill-card", NODE_STROKE[toneOf(node.lane)])} strokeWidth={1.2} strokeDasharray={node.optional ? "5 4" : undefined} />
               <text x={tx} y={node.y + 24} className={node.cmd ? "fill-foreground font-mono text-[12px] font-semibold" : "fill-foreground font-display text-[14px] font-bold"}>
                 {node.cmd ?? node.title}

@@ -10,6 +10,25 @@ export type JourneyStep =
   | { via: string }
   | { end: string }
 
+// Who a piece of the page is for: selector id to the option ids that see it
+// ({ team: ["product", "frontend"] }). An option marked `all` sees everything.
+export type Only = Record<string, string[]>
+
+export type SelectorOption = {
+  id: string
+  label: string
+  sub?: string
+  // This option shows every piece, whatever its `only` says.
+  all?: boolean
+  // On the flow selector: the flowchart it opens, and its columns in the modes table.
+  flow?: string
+  modes?: string[]
+}
+
+// A choice the reader makes once for the whole page, kept in the address
+// (?product=brownfield&flow=fast&team=backend).
+export type Selector = { id: string; title: string; default: string; options: SelectorOption[] }
+
 // A flowchart coordinate: a number, a node anchor ("build.cy", "triage.cx-50"),
 // the middle of a row ("row9"), or the midpoint of two ("mid(a,b)").
 export type FlowExpr = string | number
@@ -24,6 +43,8 @@ export type FlowNode = {
   pills?: { role: LabelRole; label: string }[]
   // A step that can be skipped: drawn with a dashed border.
   optional?: boolean
+  // Faded for a reader it is not for.
+  only?: Only
 }
 
 export type FlowEdge = {
@@ -68,16 +89,17 @@ export type FlowLayout = {
 // A guide is a hand-written section the page draws from generic blocks, so a
 // new topic in the skills repo needs no change here. Text marks code with
 // backticks, as everywhere in the handbook.
-export type GuideStep = { title: string; body: string; cmd?: string }
+export type GuideStep = { title: string; body: string; cmd?: string; only?: Only }
 
-export type GuideBlock =
+export type GuideBlock = { only?: Only } & (
   | { type: "text"; body: string }
   | { type: "note"; body: string }
   | { type: "steps"; title?: string; items: GuideStep[] }
-  | { type: "columns"; title?: string; items: { title: string; sub?: string; steps: GuideStep[] }[] }
+  | { type: "columns"; title?: string; items: { title: string; sub?: string; steps: GuideStep[]; only?: Only }[] }
   | { type: "cards"; title?: string; items: { title: string; body: string }[] }
   // `mono` lists the columns set in the code face.
   | { type: "table"; title?: string; columns: string[]; rows: string[][]; mono?: number[] }
+)
 
 export type Guide = {
   id: string
@@ -88,6 +110,7 @@ export type Guide = {
   eyebrow: string
   title: string
   lede?: string
+  only?: Only
   blocks: GuideBlock[]
 }
 
@@ -117,7 +140,7 @@ export type Handbook = {
   // The flow whose tab is open first; the first flow when absent.
   defaultFlow?: string
   flowLayout: FlowLayout
-  stages: { title: string; who: string; body: string; points?: string[]; tags: StageTag[] }[]
+  stages: { title: string; who: string; body: string; points?: (string | { text: string; only?: Only })[]; only?: Only; tags: StageTag[] }[]
   labels: {
     name: string
     role: LabelRole
@@ -142,4 +165,5 @@ export type Handbook = {
   branches: { branch: string; holds: string; mergesInto: string }[]
   settings: { file: string; says: string }[]
   guides?: Guide[]
+  selectors?: Selector[]
 }

@@ -2,9 +2,11 @@ import type { Metadata } from "next"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowUpRight01Icon, GithubIcon } from "@hugeicons/core-free-icons"
 
+import { AudienceBar, AudiencePanel, AudienceProvider, Only } from "@/components/skills/audience"
 import { FlowTabs } from "@/components/skills/flow-tabs"
 import { GuideSection } from "@/components/skills/guide"
 import { LabelTable } from "@/components/skills/label-table"
+import { ModeTable } from "@/components/skills/mode-table"
 import { Command, LabelChip, RichText, SectionHeading } from "@/components/skills/primitives"
 import { SkillsBrowser } from "@/components/skills/skills-browser"
 import { CardFeature } from "@/components/ui/brand/card-feature"
@@ -51,12 +53,12 @@ const SECTIONS = [
 // names nothing on the page goes last, so no guide is ever dropped.
 function placeGuides(guides: Guide[]) {
   const after = new Map<string, Guide[]>()
-  const order: { id: string; title: string }[] = []
+  const order: { id: string; title: string; only?: Guide["only"] }[] = []
   const placed = new Set<string>()
   const follow = (id: string) => {
     for (const guide of guides.filter((g) => g.after === id && !placed.has(g.id))) {
       placed.add(guide.id)
-      order.push({ id: guide.id, title: guide.nav })
+      order.push({ id: guide.id, title: guide.nav, only: guide.only })
       follow(guide.id)
     }
   }
@@ -67,7 +69,7 @@ function placeGuides(guides: Guide[]) {
     after.set(section.id, order.slice(start).map((o) => guides.find((g) => g.id === o.id)!))
   }
   const rest = guides.filter((g) => !placed.has(g.id))
-  for (const guide of rest) order.push({ id: guide.id, title: guide.nav })
+  for (const guide of rest) order.push({ id: guide.id, title: guide.nav, only: guide.only })
   after.set("end", rest)
   return { after, order }
 }
@@ -120,7 +122,22 @@ export default async function SkillsPage() {
   const guidesAfter = (id: string) => (after.get(id) ?? []).map((guide) => <GuideSection key={guide.id} guide={guide} />)
 
   return (
-    <div className="flex flex-col gap-20 px-6 py-16 md:gap-24 md:py-24">
+    <AudienceProvider selectors={handbook.selectors ?? []}>
+    <div className="mx-auto flex w-full max-w-[86rem] gap-10 px-6 py-16 md:py-24">
+      <aside className="hidden w-60 shrink-0 xl:block">
+        <div className="sticky top-24 flex max-h-[calc(100vh-7rem)] flex-col gap-6 overflow-y-auto pb-4 pr-2">
+          <AudiencePanel />
+          <nav aria-label="On this page" className="flex flex-col gap-0.5 border-t border-border pt-4">
+            <p className="pb-1.5 font-mono text-[11px] uppercase tracking-[0.15em] text-muted-foreground">On this page</p>
+            {order.map((s) => (
+              <Only as="a" only={s.only} key={s.id} href={`#${s.id}`} className="block py-1 text-sm text-muted-foreground transition-colors hover:text-foreground">
+                {s.title}
+              </Only>
+            ))}
+          </nav>
+        </div>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col gap-20 md:gap-24">
       <header className="mx-auto flex w-full max-w-5xl flex-col gap-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="flex flex-col gap-4">
@@ -157,18 +174,22 @@ export default async function SkillsPage() {
             </div>
           ))}
         </div>
-        <nav aria-label="On this page" className="flex flex-wrap gap-2 pt-2">
+        <nav aria-label="On this page" className="flex flex-wrap gap-2 pt-2 xl:hidden">
           {order.map((s) => (
-            <a
+            <Only
+              as="a"
+              only={s.only}
               key={s.id}
               href={`#${s.id}`}
               className="inline-flex h-8 items-center rounded-pill border border-border bg-card px-3.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
               {s.title}
-            </a>
+            </Only>
           ))}
         </nav>
       </header>
+
+      <AudienceBar className="sticky top-20 z-40 mx-auto -my-10 w-full max-w-5xl xl:hidden" />
 
       <section id="use" className="mx-auto w-full max-w-5xl scroll-mt-24">
         <CardFeature variant="sage" className="gap-5 p-8">
@@ -193,8 +214,8 @@ export default async function SkillsPage() {
 
       <section id="flows" className="mx-auto flex w-full max-w-5xl scroll-mt-24 flex-col gap-8">
         <SectionHeading eyebrow="Who does what, in order" title="The flows">
-          One chart per way of working. Pick a tab: the agent loop in its three modes, then the commands that build a ticket or an epic in your
-          own session.
+          One chart per way of working. The flow you selected opens first; the other tabs are the loop&apos;s other modes and the commands that
+          build a ticket or an epic in your own session.
         </SectionHeading>
         <FlowTabs flows={handbook.flows} layout={handbook.flowLayout} initial={handbook.defaultFlow} />
         <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
@@ -226,23 +247,26 @@ export default async function SkillsPage() {
           What happens to an epic, in order, and who does it. Each card says the stage in two sentences; the points under it are the cases
           worth knowing.
         </SectionHeading>
-        <ol className="grid gap-4 md:grid-cols-2">
-          {handbook.stages.map((stage, i) => (
-            <li key={stage.title} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
+        <ol className="grid gap-4 [counter-reset:stage] md:grid-cols-2">
+          {handbook.stages.map((stage) => (
+            <Only as="li" only={stage.only} key={stage.title} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5 [counter-increment:stage]">
               <div className="flex items-baseline gap-3">
-                <span className="font-mono text-xs text-muted-foreground">{i + 1}</span>
+                <span aria-hidden="true" className="font-mono text-xs text-muted-foreground before:content-[counter(stage)]" />
                 <h3 className="font-display text-lg font-bold">{stage.title}</h3>
                 <span className="ml-auto rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">{stage.who}</span>
               </div>
               <p className="text-sm leading-relaxed">{stage.body}</p>
               {stage.points?.length ? (
                 <ul className="flex flex-col gap-1.5">
-                  {stage.points.map((point) => (
-                    <li key={point} className="grid grid-cols-[0.75rem_1fr] text-sm leading-relaxed text-muted-foreground">
-                      <span aria-hidden="true">·</span>
-                      <span>{point}</span>
-                    </li>
-                  ))}
+                  {stage.points.map((point) => {
+                    const { text, only } = typeof point === "string" ? { text: point, only: undefined } : point
+                    return (
+                      <Only as="li" only={only} key={text} className="grid grid-cols-[0.75rem_1fr] text-sm leading-relaxed text-muted-foreground">
+                        <span aria-hidden="true">·</span>
+                        <span>{text}</span>
+                      </Only>
+                    )
+                  })}
                 </ul>
               ) : null}
               <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
@@ -250,7 +274,7 @@ export default async function SkillsPage() {
                   <Tag key={j} tag={tag} />
                 ))}
               </div>
-            </li>
+            </Only>
           ))}
         </ol>
       </section>
@@ -306,38 +330,7 @@ export default async function SkillsPage() {
         <SectionHeading eyebrow="Who decides" title={handbook.modes.title ?? handbook.modes.columns.join(", ")}>
           <RichText text={handbook.modes.settings} />
         </SectionHeading>
-        <div className="overflow-x-auto rounded-lg border border-border bg-card">
-          <table className="w-full min-w-[860px] text-left text-sm">
-            <thead className="bg-muted/60 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3 font-medium">Moment</th>
-                {handbook.modes.columns.map((c) => (
-                  <th key={c} className="px-4 py-3 font-medium">
-                    {c}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {handbook.modes.rows.map((row) => (
-                <tr key={row.moment} className="border-t border-border align-top">
-                  <td className="px-4 py-3 font-semibold">{row.moment}</td>
-                  {row.cells.map(([who, text], i) => (
-                    <td
-                      key={i}
-                      className={cn("px-4 py-3", who === "you" && "font-medium text-primary", who === "none" && "text-muted-foreground")}
-                    >
-                      {text}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Highlighted cells wait on you; the rest are done for you.
-        </p>
+        <ModeTable modes={handbook.modes} />
         <div className="grid gap-4 md:grid-cols-2">
           {handbook.modes.notes.map((note) => (
             <CardFeature key={note.title} variant={note.tone === "loop" ? "accent-pale" : "default"} className="gap-2 p-5">
@@ -420,6 +413,8 @@ export default async function SkillsPage() {
         </a>{" "}
         in {handbook.repo}, regenerated with the skills and refreshed here daily.
       </p>
+      </div>
     </div>
+    </AudienceProvider>
   )
 }
