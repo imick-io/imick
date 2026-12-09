@@ -124,6 +124,9 @@ export type Handbook = {
     setBy: string
     next: string
   }[]
+  // The highlighted note above the labels table: who sets labels, and the few
+  // that stay yours.
+  labelNote?: { title: string; body: string; yours: { label: string; role: LabelRole; when: string }[] }
   journeys: { title: string; steps: JourneyStep[]; alt?: JourneyStep[]; note?: string }[]
   modes: {
     title?: string

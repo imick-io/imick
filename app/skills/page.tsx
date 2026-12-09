@@ -262,6 +262,26 @@ export default async function SkillsPage() {
           <b className="text-foreground">who</b> label (who acts next). Planning labels mark the issues the planning skills create; loop labels are
           state the agent loop sets while it works. An assignee means claimed: someone, or some agent, is on it now.
         </SectionHeading>
+        {handbook.labelNote ? (
+          <CardFeature variant="accent-pale" className="gap-4 p-6">
+            <p className="font-display text-lg font-bold">{handbook.labelNote.title}</p>
+            <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+              <RichText text={handbook.labelNote.body} />
+            </p>
+            <ul className="flex flex-col gap-2.5">
+              {handbook.labelNote.yours.map((item) => (
+                <li key={item.label} className="flex flex-col gap-1.5 text-sm sm:flex-row sm:items-baseline sm:gap-3">
+                  <span className="shrink-0 sm:w-40">
+                    <LabelChip role={item.role}>{item.label}</LabelChip>
+                  </span>
+                  <span className="leading-relaxed text-muted-foreground">
+                    <RichText text={item.when} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </CardFeature>
+        ) : null}
         <LabelTable labels={handbook.labels} />
         <div className="flex flex-col gap-4 pt-6">
           <h3 className="display-xs">Label journeys</h3>
