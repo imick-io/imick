@@ -3,7 +3,7 @@
 import { createContext, useContext, useMemo, useState, useSyncExternalStore, type ComponentProps, type ElementType, type ReactNode } from "react"
 
 import { FilterChipButton } from "@/components/ui/filter-chip"
-import { isFor, selectionFrom, type Selection } from "@/lib/skills-handbook/audience"
+import { isFor, picked, selectionFrom, type Selection } from "@/lib/skills-handbook/audience"
 import type { Only as OnlyRule, Selector } from "@/lib/skills-handbook/types"
 import { cn } from "@/lib/utils"
 
@@ -61,6 +61,16 @@ export function useAudience() {
         for (const selector of selectors) params.set(selector.id, next[selector.id])
         write(params)
       },
+      ticked: (selector: Selector) => picked(selection[selector.id] ?? "", selector),
+      // Ticks or unticks one option of a multiple selector.
+      toggle: (selector: Selector, option: string) => {
+        const now = picked(selectionFrom(window.location.search, selectors)[selector.id] ?? "", selector)
+        const next = now.includes(option) ? now.filter((id) => id !== option) : [...now, option]
+        const params = new URLSearchParams(window.location.search)
+        const all = { ...selectionFrom(window.location.search, selectors), [selector.id]: picked(next.join(","), selector).join(",") }
+        for (const each of selectors) params.set(each.id, all[each.id])
+        write(params)
+      },
     }
   }, [search, selectors])
 }
@@ -76,6 +86,28 @@ export function Only<T extends ElementType = "div">({
   const { shows } = useAudience()
   const Tag: ElementType = as ?? "div"
   return <Tag className={cn(className, !shows(only) && "hidden")} {...props} />
+}
+
+function Checks({ selector, compact }: { selector: Selector; compact?: boolean }) {
+  const { ticked, toggle } = useAudience()
+  return (
+    <div className={cn("flex gap-x-5 gap-y-2", compact ? "flex-wrap" : "flex-col")}>
+      {selector.options.map((option) => (
+        <label key={option.id} className="flex cursor-pointer items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 size-4 shrink-0 accent-primary"
+            checked={ticked(selector).includes(option.id)}
+            onChange={() => toggle(selector, option.id)}
+          />
+          <span className="flex flex-col gap-0.5">
+            <span className="leading-snug text-foreground">{option.label}</span>
+            {option.sub && !compact ? <span className="text-xs leading-snug text-muted-foreground">{option.sub}</span> : null}
+          </span>
+        </label>
+      ))}
+    </div>
+  )
 }
 
 function CopyLink() {
@@ -105,7 +137,13 @@ export function AudiencePanel() {
   if (!selectors.length) return null
   return (
     <div className="flex flex-col gap-5">
-      {selectors.map((selector) => (
+      {selectors.map((selector) =>
+        selector.multiple ? (
+          <fieldset key={selector.id} className="flex flex-col gap-2">
+            <legend className="pb-2 font-mono text-[11px] uppercase tracking-[0.15em] text-muted-foreground">{selector.title}</legend>
+            <Checks selector={selector} />
+          </fieldset>
+        ) : (
         <div key={selector.id} role="radiogroup" aria-labelledby={`pick-${selector.id}`} className="flex flex-col gap-2">
           <p id={`pick-${selector.id}`} className="font-mono text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
             {selector.title}
@@ -126,7 +164,8 @@ export function AudiencePanel() {
           </div>
           {chosen(selector.id)?.sub ? <p className="text-xs leading-snug text-muted-foreground">{chosen(selector.id)!.sub}</p> : null}
         </div>
-      ))}
+        )
+      )}
       <CopyLink />
     </div>
   )
@@ -139,7 +178,7 @@ export function AudienceBar({ className }: { className?: string }) {
   return (
     <div className={cn("rounded-lg border border-border bg-background/95 p-3 shadow-sm backdrop-blur", className)}>
       <div className="grid grid-cols-3 gap-2">
-        {selectors.map((selector) => (
+        {selectors.filter((s) => !s.multiple).map((selector) => (
           <label key={selector.id} className="flex min-w-0 flex-col gap-1">
             <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">{selector.title}</span>
             <select
@@ -156,6 +195,11 @@ export function AudienceBar({ className }: { className?: string }) {
           </label>
         ))}
       </div>
+      {selectors.filter((s) => s.multiple).map((selector) => (
+        <div key={selector.id} className="pt-3">
+          <Checks selector={selector} compact />
+        </div>
+      ))}
     </div>
   )
 }

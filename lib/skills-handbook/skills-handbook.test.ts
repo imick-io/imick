@@ -113,10 +113,20 @@ describe("the selectors", () => {
     expect(isFor({ unknown: ["x"] }, { product: "greenfield", team: "backend" }, selectors)).toBe(true)
   })
 
+  it("ticks any number of options on a multiple selector", () => {
+    const role: Selector = { id: "role", title: "Role", multiple: true, default: "a,b", options: [{ id: "a", label: "A" }, { id: "b", label: "B" }] }
+    expect(selectionFrom("", [role])).toEqual({ role: "a,b" })
+    expect(selectionFrom("?role=b,nope", [role])).toEqual({ role: "b" })
+    expect(selectionFrom("?role=", [role])).toEqual({ role: "" })
+    expect(isFor({ role: ["a"] }, { role: "b" }, [role])).toBe(false)
+    expect(isFor({ role: ["a"] }, { role: "a,b" }, [role])).toBe(true)
+    expect(isFor({ role: ["a"] }, { role: "" }, [role])).toBe(true)
+  })
+
   it("names only options and flows the bundled handbook has", () => {
     const handbook = fallback as unknown as Handbook
     for (const selector of handbook.selectors ?? []) {
-      expect(selector.options.map((o) => o.id)).toContain(selector.default)
+      for (const id of selector.default.split(",")) expect(selector.options.map((o) => o.id)).toContain(id)
       for (const option of selector.options) {
         if (option.flow) expect(handbook.flows.map((f) => f.id)).toContain(option.flow)
         for (const mode of option.modes ?? []) expect(handbook.modes.columns).toContain(mode)

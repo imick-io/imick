@@ -27,7 +27,9 @@ export type SelectorOption = {
 
 // A choice the reader makes once for the whole page, kept in the address
 // (?product=brownfield&flow=fast&team=backend).
-export type Selector = { id: string; title: string; default: string; options: SelectorOption[] }
+// With `multiple`, the reader ticks any number of options and the value is
+// their ids joined by commas (?role=contributor,builder).
+export type Selector = { id: string; title: string; default: string; multiple?: boolean; options: SelectorOption[] }
 
 // A flowchart coordinate: a number, a node anchor ("build.cy", "triage.cx-50"),
 // the middle of a row ("row9"), or the midpoint of two ("mid(a,b)").
