@@ -11,8 +11,8 @@ const hashOf = (flow: Flow) => `flow-${flow.id}`
 
 // One flowchart at a time, chosen by tab. The choice follows the address
 // (#flow-fast), so a link to one flow opens on it.
-export function FlowTabs({ flows, layout }: { flows: Flow[]; layout: FlowLayout }) {
-  const [selected, setSelected] = useState(flows[0]?.id)
+export function FlowTabs({ flows, layout, initial }: { flows: Flow[]; layout: FlowLayout; initial?: string }) {
+  const [selected, setSelected] = useState(flows.some((f) => f.id === initial) ? initial : flows[0]?.id)
 
   useEffect(() => {
     const fromHash = () => {

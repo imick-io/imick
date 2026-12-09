@@ -193,9 +193,10 @@ export default async function SkillsPage() {
 
       <section id="flows" className="mx-auto flex w-full max-w-5xl scroll-mt-24 flex-col gap-8">
         <SectionHeading eyebrow="Who does what, in order" title="The flows">
-          One chart per way of working. Pick a tab: the standard flow, the two faster loop modes, and one ticket built by hand.
+          One chart per way of working. Pick a tab: the agent loop in its three modes, then the commands that build a ticket or an epic in your
+          own session.
         </SectionHeading>
-        <FlowTabs flows={handbook.flows} layout={handbook.flowLayout} />
+        <FlowTabs flows={handbook.flows} layout={handbook.flowLayout} initial={handbook.defaultFlow} />
         <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-2">
             <svg width="34" height="10" aria-hidden="true">

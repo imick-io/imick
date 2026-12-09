@@ -114,6 +114,8 @@ export type Handbook = {
   }
   install: { steps: { title: string; command: string }[] }
   flows: Flow[]
+  // The flow whose tab is open first; the first flow when absent.
+  defaultFlow?: string
   flowLayout: FlowLayout
   stages: { title: string; who: string; body: string; points?: string[]; tags: StageTag[] }[]
   labels: {
