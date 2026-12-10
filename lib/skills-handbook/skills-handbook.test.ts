@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest"
 
 import fallback from "./handbook.fallback.json"
+import { isFor, selectionFrom } from "./audience"
 import { drawEdges, evaluate, placeNodes } from "./flow-geometry"
 import { installClosure, isUsableHandbook } from "./index"
-import type { Flow, FlowLayout, Handbook } from "./types"
+import type { Flow, FlowLayout, Handbook, Selector } from "./types"
 
 const layout: FlowLayout = {
   width: 980,
@@ -87,5 +88,49 @@ describe("the bundled handbook", () => {
     const closure = installClosure("dig", handbook.skills)
     expect(closure).toContain("research")
     expect(closure).not.toContain("dig")
+  })
+})
+
+describe("the selectors", () => {
+  const selectors: Selector[] = [
+    { id: "product", title: "Product", default: "greenfield", options: [{ id: "greenfield", label: "G" }, { id: "brownfield", label: "B" }] },
+    { id: "team", title: "Team", default: "all", options: [{ id: "all", label: "All", all: true }, { id: "product", label: "P" }, { id: "backend", label: "B" }] },
+  ]
+
+  it("reads the address, and falls back to the default", () => {
+    expect(selectionFrom("?product=brownfield&team=backend", selectors)).toEqual({ product: "brownfield", team: "backend" })
+    expect(selectionFrom("?product=nope", selectors)).toEqual({ product: "greenfield", team: "all" })
+    expect(selectionFrom("", selectors)).toEqual({ product: "greenfield", team: "all" })
+  })
+
+  it("shows a piece to the options it names, and everything to an `all` option", () => {
+    const design = { team: ["product"] }
+    expect(isFor(design, { product: "greenfield", team: "all" }, selectors)).toBe(true)
+    expect(isFor(design, { product: "greenfield", team: "product" }, selectors)).toBe(true)
+    expect(isFor(design, { product: "greenfield", team: "backend" }, selectors)).toBe(false)
+    expect(isFor({ product: ["brownfield"], team: ["backend"] }, { product: "greenfield", team: "backend" }, selectors)).toBe(false)
+    expect(isFor(undefined, { product: "greenfield", team: "backend" }, selectors)).toBe(true)
+    expect(isFor({ unknown: ["x"] }, { product: "greenfield", team: "backend" }, selectors)).toBe(true)
+  })
+
+  it("ticks any number of options on a multiple selector", () => {
+    const role: Selector = { id: "role", title: "Role", multiple: true, default: "a,b", options: [{ id: "a", label: "A" }, { id: "b", label: "B" }] }
+    expect(selectionFrom("", [role])).toEqual({ role: "a,b" })
+    expect(selectionFrom("?role=b,nope", [role])).toEqual({ role: "b" })
+    expect(selectionFrom("?role=", [role])).toEqual({ role: "" })
+    expect(isFor({ role: ["a"] }, { role: "b" }, [role])).toBe(false)
+    expect(isFor({ role: ["a"] }, { role: "a,b" }, [role])).toBe(true)
+    expect(isFor({ role: ["a"] }, { role: "" }, [role])).toBe(true)
+  })
+
+  it("names only options and flows the bundled handbook has", () => {
+    const handbook = fallback as unknown as Handbook
+    for (const selector of handbook.selectors ?? []) {
+      for (const id of selector.default.split(",")) expect(selector.options.map((o) => o.id)).toContain(id)
+      for (const option of selector.options) {
+        if (option.flow) expect(handbook.flows.map((f) => f.id)).toContain(option.flow)
+        for (const mode of option.modes ?? []) expect(handbook.modes.columns).toContain(mode)
+      }
+    }
   })
 })
